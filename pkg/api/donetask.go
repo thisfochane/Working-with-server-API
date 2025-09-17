@@ -16,38 +16,38 @@ func doneTaskHandler(w http.ResponseWriter, r *http.Request) {
 
 	id := r.URL.Query().Get("id")
 	if id == "" {
-		writeJSON(w, map[string]string{"error": "не указан идентификатор"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "не указан идентификатор"})
 		return
 	}
 
 	task, err := db.GetTask(id)
 	if err != nil {
-		writeJSON(w, map[string]string{"error": err.Error()})
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": err.Error()})
 		return
 	}
 
 	if task.Repeat == "" {
 		err = db.DeleteTask(id)
 		if err != nil {
-			writeJSON(w, map[string]string{"error": err.Error()})
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 			return
 		}
-		writeJSON(w, map[string]string{})
+		writeJSON(w, http.StatusOK, map[string]string{})
 		return
 	}
 
 	now := time.Now()
 	nextDate, err := db.NextDate(now, task.Date, task.Repeat)
 	if err != nil {
-		writeJSON(w, map[string]string{"error": fmt.Sprintf("ошибка расчёта следующей даты: %v", err)})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": fmt.Sprintf("ошибка расчёта следующей даты: %v", err)})
 		return
 	}
 
 	err = db.UpdateDate(nextDate, id)
 	if err != nil {
-		writeJSON(w, map[string]string{"error": err.Error()})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 
-	writeJSON(w, map[string]string{})
+	writeJSON(w, http.StatusOK, map[string]string{})
 }

@@ -55,12 +55,6 @@ func Init(dbFile string) error {
 	return nil
 }
 
-func AfterNow(date, now time.Time) bool {
-	date = time.Date(date.Year(), date.Month(), date.Day(), 0, 0, 0, 0, date.Location())
-	now = time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
-	return date.After(now)
-}
-
 func NextDate(now time.Time, dstart string, repeat string) (string, error) {
 	if repeat == "" {
 		return "", errors.New("repeat rule is empty")
@@ -87,7 +81,7 @@ func NextDate(now time.Time, dstart string, repeat string) (string, error) {
 
 		for {
 			date = date.AddDate(0, 0, interval)
-			if AfterNow(date, now) {
+			if date.After(now) {
 				break
 			}
 		}
@@ -98,7 +92,7 @@ func NextDate(now time.Time, dstart string, repeat string) (string, error) {
 		}
 		for {
 			date = date.AddDate(1, 0, 0)
-			if AfterNow(date, now) {
+			if date.After(now) {
 				break
 			}
 		}

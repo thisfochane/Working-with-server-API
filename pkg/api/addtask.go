@@ -7,14 +7,24 @@ import (
 	"go_final_project/pkg/constants"
 	"go_final_project/pkg/db"
 	"io"
+	"log"
 	"net/http"
 	"time"
 )
 
-func writeJSON(w http.ResponseWriter, data any) {
+func writeJSON(w http.ResponseWriter, status int, data any) {
 	w.Header().Set("Content-Type", "application/json; charset=UTF-8")
+	w.WriteHeader(status)
 	enc := json.NewEncoder(w)
-	_ = enc.Encode(data)
+	if err := enc.Encode(data); err != nil {
+		log.Printf("encode JSON response error: %v", err)
+	}
+}
+
+func AfterNow(date, now time.Time) bool {
+	date = time.Date(date.Year(), date.Month(), date.Day(), 0, 0, 0, 0, date.Location())
+	now = time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	return date.After(now)
 }
 
 func checkDate(task *db.Task) error {
@@ -37,7 +47,7 @@ func checkDate(task *db.Task) error {
 		}
 	}
 
-	if !db.AfterNow(t, now) {
+	if !AfterNow(t, now) {
 		if task.Repeat == "" {
 			task.Date = now.Format(constants.DateFormat)
 		} else {
@@ -53,31 +63,31 @@ func addTaskHandler(w http.ResponseWriter, r *http.Request) {
 
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
-		writeJSON(w, map[string]string{"error": "ошибка чтения тела запроса"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "ошибка чтения тела запроса"})
 		return
 	}
 	err = json.Unmarshal(body, &task)
 	if err != nil {
-		writeJSON(w, map[string]string{"error": "ошибка десериализации JSON"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "ошибка десериализации JSON"})
 		return
 	}
 
 	if task.Title == "" {
-		writeJSON(w, map[string]string{"error": "не указан заголовок задачи"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "не указан заголовок задачи"})
 		return
 	}
 
 	err = checkDate(&task)
 	if err != nil {
-		writeJSON(w, map[string]string{"error": err.Error()})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
 
 	id, err := db.AddTask(&task)
 	if err != nil {
-		writeJSON(w, map[string]string{"error": fmt.Sprintf("ошибка добавления задачи: %v", err)})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": fmt.Sprintf("ошибка добавления задачи: %v", err)})
 		return
 	}
 
-	writeJSON(w, map[string]string{"id": fmt.Sprintf("%d", id)})
+	writeJSON(w, http.StatusCreated, map[string]string{"id": fmt.Sprintf("%d", id)})
 }

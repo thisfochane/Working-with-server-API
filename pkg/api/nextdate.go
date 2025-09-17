@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"go_final_project/pkg/constants"
 	"go_final_project/pkg/db"
+	"log"
 	"net/http"
 	"time"
 )
@@ -37,7 +38,8 @@ func nextDayHandler(w http.ResponseWriter, r *http.Request) {
 
 	nextDate, err := db.NextDate(now, dateStr, repeat)
 	if err != nil {
-		http.Error(w, fmt.Sprintf("error calculating next date: %v", err), http.StatusBadRequest)
+		log.Printf("error calculating next date (now=%s, date=%s, repeat=%s): %v", now.Format(constants.DateFormat), dateStr, repeat, err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
 
